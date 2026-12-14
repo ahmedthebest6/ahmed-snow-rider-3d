@@ -66,6 +66,16 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.best-card strong { color: #ffda73; }
+.lives-card strong { color: #ff8791; letter-spacing: .08em; }
+.streak-card {
+  opacity: 0;
+  transform: translateY(-5px);
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+.streak-card.active { opacity: 1; transform: translateY(0); }
+.streak-card strong { color: #ffda73; }
+
 .hud-label, .results span {
   display: block;
   color: #9cd7ef;
@@ -89,6 +99,15 @@ body {
   cursor: pointer;
   backdrop-filter: blur(8px);
 }
+
+.pause-button {
+  right: 76px;
+  display: none;
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.pause-button.visible { display: block; }
 
 .overlay {
   position: absolute;
@@ -203,6 +222,12 @@ kbd {
 }
 
 .eyebrow { margin-bottom: 8px !important; color: #bfe7f5; }
+.pause-hint {
+  margin: 22px 0 0 !important;
+  color: #d8eef7;
+  font-size: 12px !important;
+  letter-spacing: .08em !important;
+}
 .panel h2 {
   margin: 0;
   font-family: Impact, "Arial Black", sans-serif;
@@ -263,4 +288,7 @@ kbd {
   .hud { top: 12px; left: 12px; }
   .hud-card { min-width: 105px; padding: 8px 10px; }
   .icon-button { top: 12px; right: 12px; }
+  .pause-button { right: 62px; }
+  .best-card { display: none; }
+  .streak-card { display: none; }
 }

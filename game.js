@@ -5,7 +5,12 @@ const ui = {
   hud: document.getElementById("hud"),
   distance: document.getElementById("distance"),
   score: document.getElementById("score"),
+  bestScore: document.getElementById("bestScore"),
+  lives: document.getElementById("lives"),
+  streak: document.getElementById("streak"),
+  streakCard: document.getElementById("streakCard"),
   startScreen: document.getElementById("startScreen"),
+  pauseScreen: document.getElementById("pauseScreen"),
   gameOverScreen: document.getElementById("gameOverScreen"),
   finalDistance: document.getElementById("finalDistance"),
   finalScore: document.getElementById("finalScore"),
@@ -24,11 +29,32 @@ let speed = 420;
 let roadScroll = 0;
 let shake = 0;
 let muted = false;
+let boostTimer = 0;
+let combo = 0;
+let comboTimer = 0;
+let lives = 3;
+let hitGrace = 0;
+let bestScore = Number(localStorage.getItem("ahmed-snow-rider-best") || 0);
+
+ui.bestScore.textContent = bestScore.toLocaleString();
 
 const player = { x: 0, vx: 0, y: 0, jump: 0, vy: 0 };
 const keys = { left: false, right: false };
 const objects = [];
 const particles = [];
+const scenery = [];
+
+function seedScenery() {
+  scenery.length = 0;
+  for (let i = 0; i < 38; i++) {
+    scenery.push({
+      z: Math.random() * 1.15,
+      side: Math.random() < 0.5 ? -1 : 1,
+      offset: 0.055 + Math.random() * 0.18,
+      kind: Math.random() < 0.78 ? "tree" : "rock"
+    });
+  }
+}
 
 function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -39,8 +65,11 @@ function resize() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
-function roadAt(t) {
-  return width / 2 + Math.sin(t * 0.0018) * width * 0.035 + Math.sin(t * 0.0051) * width * 0.018;
+function roadCenterAt(z) {
+  const progress = roadScroll * 0.0012;
+  return width / 2
+    + Math.sin(progress + z * 2.7) * width * 0.085
+    + Math.sin(progress * 0.53 + z * 5.2) * width * 0.024;
 }
 
 function trackWidthAt(y) {
@@ -54,17 +83,16 @@ function spawnObject() {
   const p = Math.random();
   let type = "tree";
   if (p < 0.16) type = "coin";
-  else if (p < 0.31) type = "rock";
-  else if (p < 0.39) type = "gate";
+  else if (p < 0.22) type = "boost";
+  else if (p < 0.34) type = "rock";
+  else if (p < 0.42) type = "gate";
 
-  const center = roadAt(roadScroll);
-  const spread = trackWidthAt(y) * 0.38;
-  const lane = (Math.random() - 0.5) * 2;
+  const lane = (Math.random() - 0.5) * 1.8;
 
   objects.push({
     type,
     y,
-    x: center + lane * spread,
+    lane,
     z: 0,
     spin: Math.random() * Math.PI * 2,
     hit: false
@@ -77,16 +105,26 @@ function resetGame() {
   speed = 420;
   roadScroll = 0;
   shake = 0;
+  boostTimer = 0;
+  combo = 0;
+  comboTimer = 0;
+  lives = 3;
+  hitGrace = 0;
   player.x = 0;
   player.vx = 0;
   player.jump = 0;
   player.vy = 0;
   objects.length = 0;
   particles.length = 0;
+  seedScenery();
   state = "playing";
   ui.startScreen.classList.add("hidden");
+  ui.pauseScreen.classList.add("hidden");
   ui.gameOverScreen.classList.add("hidden");
   ui.hud.classList.add("visible");
+  ui.lives.textContent = "♥ ♥ ♥";
+  ui.streakCard.classList.remove("active");
+  document.getElementById("pauseButton").classList.add("visible");
   ui.touchControls.classList.add("visible");
   lastTime = performance.now();
 }
@@ -97,8 +135,37 @@ function endGame() {
   shake = 16;
   ui.finalDistance.textContent = `${Math.floor(distance)} m`;
   ui.finalScore.textContent = Math.floor(score).toLocaleString();
+  if (score > bestScore) {
+    bestScore = Math.floor(score);
+    localStorage.setItem("ahmed-snow-rider-best", bestScore);
+    ui.bestScore.textContent = bestScore.toLocaleString();
+  }
+  document.getElementById("pauseButton").classList.remove("visible");
   ui.touchControls.classList.remove("visible");
   setTimeout(() => ui.gameOverScreen.classList.remove("hidden"), 450);
+}
+
+function takeHit() {
+  if (hitGrace > 0 || state !== "playing") return;
+  lives -= 1;
+  hitGrace = 1.15;
+  shake = 12;
+  beep(150, 0.22, 0.05);
+  ui.lives.textContent = `${"♥ ".repeat(lives)}${"♡ ".repeat(3 - lives)}`.trim();
+  if (lives <= 0) endGame();
+}
+
+function togglePause() {
+  if (state === "playing") {
+    state = "paused";
+    ui.pauseScreen.classList.remove("hidden");
+    ui.touchControls.classList.remove("visible");
+  } else if (state === "paused") {
+    state = "playing";
+    ui.pauseScreen.classList.add("hidden");
+    ui.touchControls.classList.add("visible");
+    lastTime = performance.now();
+  }
 }
 
 function jump() {
@@ -131,9 +198,14 @@ function update(dt) {
   }
 
   speed = Math.min(760, speed + dt * 4.5);
-  roadScroll += speed * dt;
-  distance += speed * dt * 0.018;
-  score += speed * dt * 0.016;
+  boostTimer = Math.max(0, boostTimer - dt);
+  comboTimer = Math.max(0, comboTimer - dt);
+  hitGrace = Math.max(0, hitGrace - dt);
+  if (comboTimer === 0) combo = 0;
+  const ridingSpeed = speed * (boostTimer > 0 ? 1.42 : 1);
+  roadScroll += ridingSpeed * dt;
+  distance += ridingSpeed * dt * 0.018;
+  score += ridingSpeed * dt * 0.016;
 
   const steering = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
   player.vx += steering * 1500 * dt;
@@ -155,15 +227,20 @@ function update(dt) {
     }
   }
 
-  if (Math.random() < dt * 14) {
+  if (Math.random() < dt * (boostTimer > 0 ? 24 : 14)) {
     particles.push({
-      x: width / 2 + player.x + (Math.random() - 0.5) * 38,
+      x: roadCenterAt(1) + player.x + (Math.random() - 0.5) * 38,
       y: height * 0.79,
       vx: (Math.random() - 0.5) * 80,
       vy: 80 + Math.random() * 90,
       life: 0.35 + Math.random() * 0.25,
       size: 2 + Math.random() * 4
     });
+  }
+
+  for (const tree of scenery) {
+    tree.z += dt * ridingSpeed / 1050 * 0.72;
+    if (tree.z > 1.12) tree.z -= 1.12;
   }
 
   if (objects.length === 0 || objects[objects.length - 1].z > 0.16) spawnObject();
@@ -178,7 +255,7 @@ function update(dt) {
 
   for (let i = objects.length - 1; i >= 0; i--) {
     const o = objects[i];
-    o.z += dt * speed / 1050;
+    o.z += dt * ridingSpeed / 1050;
     o.spin += dt * 2;
 
     if (o.z > 1.08) {
@@ -187,18 +264,31 @@ function update(dt) {
     }
 
     if (!o.hit && o.z > 0.82 && o.z < 0.93) {
-      const screenX = width / 2 + player.x;
-      const dx = o.x - screenX;
+      const screenX = roadCenterAt(1) + player.x;
+      const dx = objectX(o) - screenX;
       if (Math.abs(dx) < (o.type === "gate" ? 90 : 48)) {
         if (o.type === "coin") {
           o.hit = true;
-          score += 250;
+          combo = comboTimer > 0 ? combo + 1 : 1;
+          comboTimer = 2.4;
+          score += 250 * Math.min(combo, 5);
+          ui.streak.textContent = `x${Math.min(combo, 5)}`;
+          ui.streakCard.classList.add("active");
           beep(880, 0.08, 0.025);
           objects.splice(i, 1);
+        } else if (o.type === "boost") {
+          boostTimer = 3.5;
+          score += 100;
+          beep(620, 0.18, 0.035);
+          objects.splice(i, 1);
         } else if (o.type === "gate") {
-          if (player.jump < 72) endGame();
+          if (player.jump < 72) {
+            takeHit();
+            objects.splice(i, 1);
+          }
         } else if (player.jump < 35) {
-          endGame();
+          takeHit();
+          objects.splice(i, 1);
         }
       }
     }
@@ -263,36 +353,76 @@ function project(z) {
   return { y, p };
 }
 
+function objectX(o) {
+  const y = project(o.z).y;
+  return roadCenterAt(o.z) + o.lane * trackWidthAt(y) * 0.38;
+}
+
 function drawRoad() {
   const horizon = height * 0.19;
   ctx.beginPath();
-  ctx.moveTo(width / 2 - trackWidthAt(horizon) / 2, horizon);
-  ctx.lineTo(width / 2 + trackWidthAt(horizon) / 2, horizon);
-  ctx.lineTo(width / 2 + trackWidthAt(height) / 2, height);
-  ctx.lineTo(width / 2 - trackWidthAt(height) / 2, height);
+  for (let i = 0; i <= 32; i++) {
+    const z = i / 32;
+    const y = project(z).y;
+    const x = roadCenterAt(z) - trackWidthAt(y) / 2;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  for (let i = 32; i >= 0; i--) {
+    const z = i / 32;
+    const y = project(z).y;
+    ctx.lineTo(roadCenterAt(z) + trackWidthAt(y) / 2, y);
+  }
   ctx.closePath();
   ctx.fillStyle = "#edf7f7";
   ctx.fill();
 
-  ctx.strokeStyle = "rgba(113,181,205,.22)";
-  ctx.lineWidth = 2;
-  for (let z = 0; z < 1.05; z += 0.05) {
-    const { y } = project((z + (roadScroll * 0.0004) % 0.05));
+  for (const side of [-1, 1]) {
     ctx.beginPath();
-    ctx.moveTo(width / 2 - trackWidthAt(y) / 2, y);
-    ctx.lineTo(width / 2 + trackWidthAt(y) / 2, y);
+    for (let i = 0; i <= 32; i++) {
+      const z = i / 32;
+      const y = project(z).y;
+      const x = roadCenterAt(z) + side * trackWidthAt(y) / 2;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = side < 0 ? "rgba(111,184,207,.7)" : "rgba(255,255,255,.9)";
+    ctx.lineWidth = 2;
     ctx.stroke();
   }
 
-  ctx.fillStyle = "rgba(94,151,173,.12)";
-  for (let i = 0; i < 20; i++) {
-    const z = ((i / 20 + roadScroll * 0.00014) % 1);
-    const { y, p } = project(z);
-    const center = roadAt(roadScroll + z * 600);
-    const offset = (i % 2 ? 1 : -1) * trackWidthAt(y) * (0.42 + (i % 3) * 0.08);
+  for (const laneOffset of [-0.22, 0.22]) {
     ctx.beginPath();
-    ctx.arc(center + offset, y, 1 + p * 5, 0, Math.PI * 2);
+    for (let i = 0; i <= 32; i++) {
+      const z = i / 32;
+      const y = project(z).y;
+      const x = roadCenterAt(z) + trackWidthAt(y) * laneOffset;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = "rgba(104,160,181,.18)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = "rgba(115,170,190,.11)";
+  for (let i = 0; i < 34; i++) {
+    const z = ((i / 34 + roadScroll * 0.00014) % 1);
+    const { y, p } = project(z);
+    const offset = (i % 2 ? 1 : -1) * trackWidthAt(y) * (0.29 + (i % 3) * 0.08);
+    ctx.beginPath();
+    ctx.ellipse(roadCenterAt(z) + offset, y, 1 + p * 5, 1 + p * 2, 0, 0, Math.PI * 2);
     ctx.fill();
+  }
+}
+
+function drawScenery() {
+  for (const item of [...scenery].sort((a, b) => a.z - b.z)) {
+    const { y } = project(item.z);
+    const outside = trackWidthAt(y) / 2 + item.offset * width;
+    const x = roadCenterAt(item.z) + item.side * outside;
+    if (item.kind === "tree") drawTree({ x, z: item.z });
+    else drawRock({ x, z: item.z });
   }
 }
 
@@ -389,20 +519,47 @@ function drawCoin(o) {
   ctx.restore();
 }
 
+function drawBoost(o) {
+  const { y, p } = project(o.z);
+  const scale = 0.12 + p * 0.9;
+  ctx.save();
+  ctx.translate(o.x, y - 35 * scale);
+  ctx.rotate(o.spin);
+  ctx.scale(scale, scale);
+  ctx.shadowColor = "#65ddff";
+  ctx.shadowBlur = 18;
+  ctx.fillStyle = "#59d9f4";
+  ctx.beginPath();
+  for (let i = 0; i < 12; i++) {
+    const angle = i * Math.PI / 6;
+    const radius = i % 2 === 0 ? 24 : 7;
+    const x = Math.cos(angle) * radius;
+    const py = Math.sin(angle) * radius;
+    if (i === 0) ctx.moveTo(x, py);
+    else ctx.lineTo(x, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawObjects() {
   const sorted = [...objects].sort((a, b) => a.z - b.z);
   for (const o of sorted) {
+    o.x = objectX(o);
     if (o.type === "tree") drawTree(o);
     else if (o.type === "rock") drawRock(o);
     else if (o.type === "gate") drawGate(o);
+    else if (o.type === "boost") drawBoost(o);
     else drawCoin(o);
   }
 }
 
 function drawPlayer() {
   const baseY = height * 0.79 - player.jump;
-  const x = width / 2 + player.x;
+  const x = roadCenterAt(1) + player.x;
   ctx.save();
+  if (hitGrace > 0 && Math.floor(hitGrace * 12) % 2 === 0) ctx.globalAlpha = 0.45;
   ctx.translate(x, baseY);
 
   ctx.fillStyle = "rgba(44,112,139,.16)";
@@ -460,6 +617,7 @@ function draw() {
   ctx.save();
   if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
   drawSky();
+  drawScenery();
   drawRoad();
   drawObjects();
   drawParticles();
@@ -479,6 +637,10 @@ window.addEventListener("resize", resize);
 window.addEventListener("keydown", (event) => {
   if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") keys.left = true;
   if (event.key === "ArrowRight" || event.key.toLowerCase() === "d") keys.right = true;
+  if (event.key.toLowerCase() === "p" && (state === "playing" || state === "paused")) {
+    togglePause();
+    return;
+  }
   if (event.code === "Space" || event.key === "ArrowUp") {
     event.preventDefault();
     jump();
@@ -508,10 +670,13 @@ document.getElementById("jumpButton").addEventListener("pointerdown", (event) =>
 
 document.getElementById("startButton").addEventListener("click", resetGame);
 document.getElementById("restartButton").addEventListener("click", resetGame);
+document.getElementById("pauseButton").addEventListener("click", togglePause);
+document.getElementById("resumeButton").addEventListener("click", togglePause);
 document.getElementById("soundButton").addEventListener("click", () => {
   muted = !muted;
   ui.soundIcon.textContent = muted ? "×" : "♪";
 });
 
 resize();
+seedScenery();
 requestAnimationFrame(loop);

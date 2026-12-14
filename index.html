@@ -19,8 +19,21 @@
           <span class="hud-label">SCORE</span>
           <strong id="score">0</strong>
         </div>
+        <div class="hud-card best-card">
+          <span class="hud-label">BEST</span>
+          <strong id="bestScore">0</strong>
+        </div>
+        <div class="hud-card lives-card">
+          <span class="hud-label">LIVES</span>
+          <strong id="lives">♥ ♥ ♥</strong>
+        </div>
+        <div id="streakCard" class="hud-card streak-card">
+          <span class="hud-label">COIN STREAK</span>
+          <strong id="streak">x1</strong>
+        </div>
       </section>
 
+      <button id="pauseButton" class="icon-button pause-button" type="button" aria-label="Pause game">Ⅱ</button>
       <button id="soundButton" class="icon-button" type="button" aria-label="Toggle sound">
         <span id="soundIcon">♪</span>
       </button>
@@ -36,9 +49,22 @@
           </button>
           <div class="controls">
             <span><kbd>←</kbd><kbd>→</kbd> Steer</span>
-            <span><kbd>SPACE</kbd> Jump</span>
+            <span><kbd>SPACE</kbd> Jump / <kbd>P</kbd> Pause</span>
+            <span>Collect snowflakes for a speed boost</span>
           </div>
           <p class="copyright">Copyright © 2026 ahmedthebest6</p>
+        </div>
+      </section>
+
+      <section id="pauseScreen" class="overlay hidden">
+        <div class="panel">
+          <p class="eyebrow">TAKE A BREATHER</p>
+          <h2>PAUSED</h2>
+          <button id="resumeButton" class="primary-button" type="button">
+            <span>KEEP RIDING</span>
+            <span class="button-arrow">→</span>
+          </button>
+          <p class="pause-hint">Press P to resume</p>
         </div>
       </section>
 
