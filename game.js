@@ -7,16 +7,32 @@ const ui = {
   score: document.getElementById("score"),
   bestScore: document.getElementById("bestScore"),
   lives: document.getElementById("lives"),
+  giftCount: document.getElementById("giftCount"),
+  giftBalance: document.getElementById("giftBalance"),
+  gameOverGiftCount: document.getElementById("gameOverGiftCount"),
+  sledGrid: document.getElementById("sledGrid"),
   streak: document.getElementById("streak"),
   streakCard: document.getElementById("streakCard"),
   startScreen: document.getElementById("startScreen"),
   pauseScreen: document.getElementById("pauseScreen"),
+  shopScreen: document.getElementById("shopScreen"),
+  settingsScreen: document.getElementById("settingsScreen"),
+  settingsButton: document.getElementById("settingsButton"),
+  soundSettingButton: document.getElementById("soundSettingButton"),
+  controlButtons: [...document.querySelectorAll("[data-control-mode]")],
   gameOverScreen: document.getElementById("gameOverScreen"),
   finalDistance: document.getElementById("finalDistance"),
   finalScore: document.getElementById("finalScore"),
   touchControls: document.getElementById("touchControls"),
   soundIcon: document.getElementById("soundIcon")
 };
+
+const sleds = [
+  { id: "classic", name: "Classic", price: 0, board: "#d33d45", accent: "#ffb12b", detail: "Your trusty starter sled" },
+  { id: "glacier", name: "Glacier", price: 12, board: "#35b9d1", accent: "#d7fbff", detail: "Cool blue and steady" },
+  { id: "comet", name: "Comet", price: 30, board: "#8558dc", accent: "#ffcf48", detail: "A bright streak down the hill" },
+  { id: "aurora", name: "Aurora", price: 60, board: "#35a879", accent: "#b5fff0", detail: "Northern lights inspired" }
+];
 
 let width = 0;
 let height = 0;
@@ -28,15 +44,27 @@ let score = 0;
 let speed = 420;
 let roadScroll = 0;
 let shake = 0;
-let muted = false;
+let muted = localStorage.getItem("ahmed-snow-rider-sound") === "off";
+let controlMode = localStorage.getItem("ahmed-snow-rider-controls") || "both";
+if (!["both", "keyboard", "touch"].includes(controlMode)) controlMode = "both";
 let boostTimer = 0;
 let combo = 0;
 let comboTimer = 0;
 let lives = 3;
 let hitGrace = 0;
 let bestScore = Number(localStorage.getItem("ahmed-snow-rider-best") || 0);
+const storedGiftBalance = Number(localStorage.getItem("ahmed-snow-rider-presents") || 0);
+let giftBalance = Number.isSafeInteger(storedGiftBalance) && storedGiftBalance >= 0 ? storedGiftBalance : 0;
+const ownedSleds = new Set((localStorage.getItem("ahmed-snow-rider-sleds") || "classic").split(","));
+ownedSleds.add("classic");
+for (const id of ownedSleds) {
+  if (!sleds.some((sled) => sled.id === id)) ownedSleds.delete(id);
+}
+let equippedSledId = localStorage.getItem("ahmed-snow-rider-equipped") || "classic";
+if (!ownedSleds.has(equippedSledId)) equippedSledId = "classic";
 
 ui.bestScore.textContent = bestScore.toLocaleString();
+syncGiftBalance();
 
 const player = { x: 0, vx: 0, y: 0, jump: 0, vy: 0 };
 const keys = { left: false, right: false };
@@ -83,9 +111,10 @@ function spawnObject() {
   const p = Math.random();
   let type = "tree";
   if (p < 0.16) type = "coin";
-  else if (p < 0.22) type = "boost";
-  else if (p < 0.34) type = "rock";
-  else if (p < 0.42) type = "gate";
+  else if (p < 0.28) type = "gift";
+  else if (p < 0.34) type = "boost";
+  else if (p < 0.46) type = "rock";
+  else if (p < 0.54) type = "gate";
 
   const lane = (Math.random() - 0.5) * 1.8;
 
@@ -121,11 +150,14 @@ function resetGame() {
   ui.startScreen.classList.add("hidden");
   ui.pauseScreen.classList.add("hidden");
   ui.gameOverScreen.classList.add("hidden");
+  ui.shopScreen.classList.add("hidden");
+  ui.settingsScreen.classList.add("hidden");
   ui.hud.classList.add("visible");
   ui.lives.textContent = "♥ ♥ ♥";
   ui.streakCard.classList.remove("active");
   document.getElementById("pauseButton").classList.add("visible");
-  ui.touchControls.classList.add("visible");
+  ui.settingsButton.classList.add("visible");
+  setTouchControlsVisible(true);
   lastTime = performance.now();
 }
 
@@ -135,12 +167,14 @@ function endGame() {
   shake = 16;
   ui.finalDistance.textContent = `${Math.floor(distance)} m`;
   ui.finalScore.textContent = Math.floor(score).toLocaleString();
+  syncGiftBalance();
   if (score > bestScore) {
     bestScore = Math.floor(score);
     localStorage.setItem("ahmed-snow-rider-best", bestScore);
     ui.bestScore.textContent = bestScore.toLocaleString();
   }
   document.getElementById("pauseButton").classList.remove("visible");
+  ui.settingsButton.classList.remove("visible");
   ui.touchControls.classList.remove("visible");
   setTimeout(() => ui.gameOverScreen.classList.remove("hidden"), 450);
 }
@@ -155,15 +189,130 @@ function takeHit() {
   if (lives <= 0) endGame();
 }
 
+function syncGiftBalance() {
+  ui.giftCount.textContent = giftBalance;
+  ui.giftBalance.textContent = giftBalance;
+  ui.gameOverGiftCount.textContent = giftBalance;
+}
+
+function saveShop() {
+  localStorage.setItem("ahmed-snow-rider-presents", String(giftBalance));
+  localStorage.setItem("ahmed-snow-rider-sleds", [...ownedSleds].join(","));
+  localStorage.setItem("ahmed-snow-rider-equipped", equippedSledId);
+  syncGiftBalance();
+}
+
+function updateSettingsUI() {
+  ui.soundIcon.textContent = muted ? "×" : "♪";
+  ui.soundSettingButton.textContent = muted ? "SOUND OFF" : "SOUND ON";
+  ui.soundSettingButton.setAttribute("aria-pressed", String(!muted));
+  for (const button of ui.controlButtons) {
+    const selected = button.dataset.controlMode === controlMode;
+    button.classList.toggle("selected", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  }
+}
+
+function setTouchControlsVisible(visible) {
+  const enabled = visible && controlMode !== "keyboard";
+  ui.touchControls.classList.toggle("visible", enabled);
+  ui.touchControls.classList.toggle("force-visible", controlMode === "touch");
+}
+
+function setMuted(nextMuted) {
+  muted = nextMuted;
+  localStorage.setItem("ahmed-snow-rider-sound", muted ? "off" : "on");
+  updateSettingsUI();
+}
+
+let settingsReturnState = "menu";
+function openSettings() {
+  settingsReturnState = state;
+  state = "settings";
+  setTouchControlsVisible(false);
+  updateSettingsUI();
+  ui.settingsScreen.classList.remove("hidden");
+}
+
+function closeSettings() {
+  ui.settingsScreen.classList.add("hidden");
+  state = settingsReturnState;
+  if (state === "playing") {
+    lastTime = performance.now();
+    setTouchControlsVisible(true);
+  }
+}
+
+function renderShop() {
+  ui.sledGrid.replaceChildren();
+  for (const sled of sleds) {
+    const card = document.createElement("article");
+    card.className = "sled-card";
+    if (sled.id === equippedSledId) card.classList.add("equipped");
+
+    const preview = document.createElement("div");
+    preview.className = "sled-preview";
+    preview.style.setProperty("--sled-color", sled.board);
+    preview.style.setProperty("--sled-accent", sled.accent);
+
+    const name = document.createElement("h3");
+    name.textContent = sled.name;
+    const detail = document.createElement("p");
+    detail.textContent = sled.detail;
+    const button = document.createElement("button");
+    const owned = ownedSleds.has(sled.id);
+    if (sled.id === equippedSledId) {
+      button.textContent = "EQUIPPED";
+      button.disabled = true;
+    } else if (owned) {
+      button.textContent = "EQUIP";
+      button.addEventListener("click", () => {
+        equippedSledId = sled.id;
+        saveShop();
+        renderShop();
+      });
+    } else if (giftBalance < sled.price) {
+      button.textContent = `NEED ${sled.price} PRESENTS`;
+      button.disabled = true;
+    } else {
+      button.textContent = `BUY · ${sled.price} 🎁`;
+      button.addEventListener("click", () => {
+        if (giftBalance < sled.price || ownedSleds.has(sled.id)) return;
+        giftBalance -= sled.price;
+        ownedSleds.add(sled.id);
+        equippedSledId = sled.id;
+        saveShop();
+        renderShop();
+      });
+    }
+
+    card.append(preview, name, detail, button);
+    ui.sledGrid.append(card);
+  }
+}
+
+let shopReturnState = "menu";
+function openShop() {
+  shopReturnState = state;
+  state = "shop";
+  renderShop();
+  ui.shopScreen.classList.remove("hidden");
+}
+
+function closeShop() {
+  ui.shopScreen.classList.add("hidden");
+  state = shopReturnState;
+}
+
 function togglePause() {
   if (state === "playing") {
     state = "paused";
     ui.pauseScreen.classList.remove("hidden");
-    ui.touchControls.classList.remove("visible");
+    setTouchControlsVisible(false);
   } else if (state === "paused") {
     state = "playing";
     ui.pauseScreen.classList.add("hidden");
-    ui.touchControls.classList.add("visible");
+    setTouchControlsVisible(true);
     lastTime = performance.now();
   }
 }
@@ -280,6 +429,12 @@ function update(dt) {
           boostTimer = 3.5;
           score += 100;
           beep(620, 0.18, 0.035);
+          objects.splice(i, 1);
+        } else if (o.type === "gift") {
+          giftBalance += 1;
+          score += 75;
+          saveShop();
+          beep(740, 0.12, 0.035);
           objects.splice(i, 1);
         } else if (o.type === "gate") {
           if (player.jump < 72) {
@@ -543,6 +698,27 @@ function drawBoost(o) {
   ctx.restore();
 }
 
+function drawGift(o) {
+  const { y, p } = project(o.z);
+  const scale = 0.12 + p * 0.86;
+  ctx.save();
+  ctx.translate(o.x, y - 28 * scale);
+  ctx.rotate(Math.sin(o.spin) * 0.08);
+  ctx.scale(scale, scale);
+  ctx.shadowColor = "rgba(36, 76, 100, .25)";
+  ctx.shadowBlur = 10;
+  ctx.fillStyle = "#ef6470";
+  ctx.fillRect(-20, -17, 40, 34);
+  ctx.fillStyle = "#ffda73";
+  ctx.fillRect(-4, -17, 8, 34);
+  ctx.fillRect(-20, -5, 40, 8);
+  ctx.beginPath();
+  ctx.ellipse(-6, -20, 7, 4, -.5, 0, Math.PI * 2);
+  ctx.ellipse(6, -20, 7, 4, .5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawObjects() {
   const sorted = [...objects].sort((a, b) => a.z - b.z);
   for (const o of sorted) {
@@ -551,6 +727,7 @@ function drawObjects() {
     else if (o.type === "rock") drawRock(o);
     else if (o.type === "gate") drawGate(o);
     else if (o.type === "boost") drawBoost(o);
+    else if (o.type === "gift") drawGift(o);
     else drawCoin(o);
   }
 }
@@ -558,6 +735,7 @@ function drawObjects() {
 function drawPlayer() {
   const baseY = height * 0.79 - player.jump;
   const x = roadCenterAt(1) + player.x;
+  const sled = sleds.find((item) => item.id === equippedSledId) || sleds[0];
   ctx.save();
   if (hitGrace > 0 && Math.floor(hitGrace * 12) % 2 === 0) ctx.globalAlpha = 0.45;
   ctx.translate(x, baseY);
@@ -568,7 +746,7 @@ function drawPlayer() {
   ctx.fill();
 
   ctx.rotate(player.vx * 0.00045);
-  ctx.fillStyle = "#d33d45";
+  ctx.fillStyle = sled.board;
   ctx.beginPath();
   ctx.moveTo(-52, 34);
   ctx.quadraticCurveTo(-35, 54, 0, 54);
@@ -577,7 +755,7 @@ function drawPlayer() {
   ctx.quadraticCurveTo(0, 34, -32, 24);
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = "#f0fbfc";
+  ctx.fillStyle = sled.accent;
   ctx.fillRect(-38, 30, 76, 8);
 
   ctx.fillStyle = "#ffb12b";
@@ -635,17 +813,17 @@ function loop(time) {
 
 window.addEventListener("resize", resize);
 window.addEventListener("keydown", (event) => {
-  if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") keys.left = true;
-  if (event.key === "ArrowRight" || event.key.toLowerCase() === "d") keys.right = true;
+  if (controlMode !== "touch" && (event.key === "ArrowLeft" || event.key.toLowerCase() === "a")) keys.left = true;
+  if (controlMode !== "touch" && (event.key === "ArrowRight" || event.key.toLowerCase() === "d")) keys.right = true;
   if (event.key.toLowerCase() === "p" && (state === "playing" || state === "paused")) {
     togglePause();
     return;
   }
-  if (event.code === "Space" || event.key === "ArrowUp") {
+  if (controlMode !== "touch" && (event.code === "Space" || event.key === "ArrowUp")) {
     event.preventDefault();
     jump();
   }
-  if ((event.key === "Enter" || event.code === "Space") && state !== "playing") resetGame();
+  if (controlMode !== "touch" && (event.key === "Enter" || event.code === "Space") && (state === "menu" || state === "gameover")) resetGame();
 });
 window.addEventListener("keyup", (event) => {
   if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") keys.left = false;
@@ -653,7 +831,10 @@ window.addEventListener("keyup", (event) => {
 });
 
 function bindHold(button, key) {
-  const on = (event) => { event.preventDefault(); keys[key] = true; };
+  const on = (event) => {
+    event.preventDefault();
+    if (controlMode !== "keyboard") keys[key] = true;
+  };
   const off = (event) => { event.preventDefault(); keys[key] = false; };
   button.addEventListener("pointerdown", on);
   button.addEventListener("pointerup", off);
@@ -665,18 +846,35 @@ bindHold(document.getElementById("leftButton"), "left");
 bindHold(document.getElementById("rightButton"), "right");
 document.getElementById("jumpButton").addEventListener("pointerdown", (event) => {
   event.preventDefault();
-  jump();
+  if (controlMode !== "keyboard") jump();
 });
 
 document.getElementById("startButton").addEventListener("click", resetGame);
 document.getElementById("restartButton").addEventListener("click", resetGame);
 document.getElementById("pauseButton").addEventListener("click", togglePause);
 document.getElementById("resumeButton").addEventListener("click", togglePause);
+document.getElementById("openShopButton").addEventListener("click", openShop);
+document.getElementById("gameOverShopButton").addEventListener("click", openShop);
+document.getElementById("closeShopButton").addEventListener("click", closeShop);
+document.getElementById("openSettingsButton").addEventListener("click", openSettings);
+document.getElementById("gameOverSettingsButton").addEventListener("click", openSettings);
+document.getElementById("closeSettingsButton").addEventListener("click", closeSettings);
+ui.settingsButton.addEventListener("click", openSettings);
+ui.soundSettingButton.addEventListener("click", () => setMuted(!muted));
+for (const button of ui.controlButtons) {
+  button.addEventListener("click", () => {
+    controlMode = button.dataset.controlMode;
+    localStorage.setItem("ahmed-snow-rider-controls", controlMode);
+    updateSettingsUI();
+    if (state === "playing") setTouchControlsVisible(true);
+  });
+}
 document.getElementById("soundButton").addEventListener("click", () => {
-  muted = !muted;
-  ui.soundIcon.textContent = muted ? "×" : "♪";
+  setMuted(!muted);
 });
 
 resize();
 seedScenery();
+renderShop();
+updateSettingsUI();
 requestAnimationFrame(loop);

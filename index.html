@@ -27,12 +27,17 @@
           <span class="hud-label">LIVES</span>
           <strong id="lives">♥ ♥ ♥</strong>
         </div>
+        <div class="hud-card presents-card">
+          <span class="hud-label">PRESENTS</span>
+          <strong id="giftCount">0</strong>
+        </div>
         <div id="streakCard" class="hud-card streak-card">
           <span class="hud-label">COIN STREAK</span>
           <strong id="streak">x1</strong>
         </div>
       </section>
 
+      <button id="settingsButton" class="icon-button settings-button" type="button" aria-label="Settings">⚙</button>
       <button id="pauseButton" class="icon-button pause-button" type="button" aria-label="Pause game">Ⅱ</button>
       <button id="soundButton" class="icon-button" type="button" aria-label="Toggle sound">
         <span id="soundIcon">♪</span>
@@ -47,6 +52,8 @@
             <span>START RIDING</span>
             <span class="button-arrow">→</span>
           </button>
+          <button id="openShopButton" class="shop-link" type="button">🎁 SLED SHOP</button>
+          <button id="openSettingsButton" class="shop-link" type="button">⚙ SETTINGS</button>
           <div class="controls">
             <span><kbd>←</kbd><kbd>→</kbd> Steer</span>
             <span><kbd>SPACE</kbd> Jump / <kbd>P</kbd> Pause</span>
@@ -80,6 +87,49 @@
             <span>RIDE AGAIN</span>
             <span class="button-arrow">↻</span>
           </button>
+          <button id="gameOverShopButton" class="shop-link" type="button">🎁 SPEND PRESENTS · <span id="gameOverGiftCount">0</span></button>
+          <button id="gameOverSettingsButton" class="shop-link" type="button">⚙ SETTINGS</button>
+        </div>
+      </section>
+
+      <section id="shopScreen" class="overlay hidden">
+        <div class="shop-panel">
+          <div class="shop-heading">
+            <div>
+              <p class="eyebrow">MOUNTAIN OUTFITTERS</p>
+              <h2>SLED SHOP</h2>
+            </div>
+            <div class="gift-wallet"><span>🎁</span><strong id="giftBalance">0</strong><small>PRESENTS</small></div>
+          </div>
+          <p class="shop-description">Collect presents on the trail, then pick your ride.</p>
+          <div id="sledGrid" class="sled-grid"></div>
+          <button id="closeShopButton" class="back-button" type="button">← BACK TO GAME</button>
+        </div>
+      </section>
+
+      <section id="settingsScreen" class="overlay hidden">
+        <div class="settings-panel">
+          <p class="eyebrow">MAKE IT YOUR RIDE</p>
+          <h2>SETTINGS</h2>
+          <div class="setting-row">
+            <div>
+              <h3>Sound</h3>
+              <p>Toggle game sound effects</p>
+            </div>
+            <button id="soundSettingButton" class="setting-toggle" type="button" aria-pressed="true">SOUND ON</button>
+          </div>
+          <div class="setting-row control-setting">
+            <div>
+              <h3>Controls</h3>
+              <p>Choose how you steer and jump</p>
+            </div>
+            <div class="control-options" role="group" aria-label="Control mode">
+              <button type="button" data-control-mode="both">BOTH</button>
+              <button type="button" data-control-mode="keyboard">KEYBOARD</button>
+              <button type="button" data-control-mode="touch">ON-SCREEN</button>
+            </div>
+          </div>
+          <button id="closeSettingsButton" class="back-button" type="button">← BACK TO GAME</button>
         </div>
       </section>
 
