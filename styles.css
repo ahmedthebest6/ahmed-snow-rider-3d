@@ -242,47 +242,6 @@ body {
 }
 .shop-link:hover { background: rgba(15,57,84,.7); }
 
-.rider-name-label {
-  display: flex;
-  width: min(310px, 78vw);
-  height: 54px;
-  align-items: center;
-  gap: 10px;
-  margin: 0 auto 14px;
-  padding: 7px 10px 7px 14px;
-  border: 1px solid rgba(255,255,255,.55);
-  border-radius: 10px;
-  background: rgba(10,37,68,.58);
-  box-shadow: 0 8px 20px rgba(28,79,110,.18);
-  backdrop-filter: blur(8px);
-}
-
-.rider-name-label span {
-  flex: 0 0 auto;
-  color: #bfe7f5;
-  font-size: 9px;
-  font-weight: 900;
-  letter-spacing: .12em;
-}
-
-.rider-name-label input {
-  min-width: 0;
-  width: 100%;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: #fff;
-  font-size: 16px;
-  font-weight: 850;
-  text-align: right;
-  text-transform: uppercase;
-}
-
-.rider-name-label input::placeholder {
-  color: rgba(255,255,255,.5);
-  text-transform: none;
-}
-
 .home-button {
   display: block;
   min-width: 150px;

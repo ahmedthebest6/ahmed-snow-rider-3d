@@ -3,7 +3,6 @@ const ctx = canvas.getContext("2d");
 
 const ui = {
   hud: document.getElementById("hud"),
-  riderNameInput: document.getElementById("riderNameInput"),
   riderBadge: document.getElementById("riderBadge"),
   distance: document.getElementById("distance"),
   score: document.getElementById("score"),
@@ -42,8 +41,7 @@ let height = 0;
 let dpr = 1;
 let state = "menu";
 let lastTime = 0;
-let riderName = localStorage.getItem("ahmed-snow-rider-name") || "RIDER";
-ui.riderNameInput.value = riderName;
+let riderName = "NEW RIDER";
 ui.riderBadge.textContent = riderName;
 let distance = 0;
 let score = 0;
@@ -135,8 +133,7 @@ function spawnObject() {
 }
 
 function resetGame() {
-  riderName = ui.riderNameInput.value.trim().replace(/[^a-zA-Z0-9 _-]/g, "").slice(0, 12).toUpperCase() || "RIDER";
-  localStorage.setItem("ahmed-snow-rider-name", riderName);
+  riderName = "NEW RIDER";
   ui.riderBadge.textContent = riderName;
   distance = 0;
   score = 0;
@@ -1003,6 +1000,13 @@ function loop(time) {
 
 window.addEventListener("resize", resize);
 window.addEventListener("keydown", (event) => {
+  if (event.target instanceof HTMLInputElement) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      if (state === "menu") resetGame();
+    }
+    return;
+  }
   if (controlMode !== "touch" && (event.key === "ArrowLeft" || event.key.toLowerCase() === "a")) keys.left = true;
   if (controlMode !== "touch" && (event.key === "ArrowRight" || event.key.toLowerCase() === "d")) keys.right = true;
   if (event.key.toLowerCase() === "p" && (state === "playing" || state === "paused")) {
