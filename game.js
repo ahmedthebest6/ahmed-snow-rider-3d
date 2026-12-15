@@ -21,6 +21,7 @@ const ui = {
   soundSettingButton: document.getElementById("soundSettingButton"),
   controlButtons: [...document.querySelectorAll("[data-control-mode]")],
   gameOverScreen: document.getElementById("gameOverScreen"),
+  homeButton: document.getElementById("homeButton"),
   finalDistance: document.getElementById("finalDistance"),
   finalScore: document.getElementById("finalScore"),
   touchControls: document.getElementById("touchControls"),
@@ -114,7 +115,8 @@ function spawnObject() {
   else if (p < 0.28) type = "gift";
   else if (p < 0.34) type = "boost";
   else if (p < 0.46) type = "rock";
-  else if (p < 0.54) type = "gate";
+  else if (p < 0.52) type = "gate";
+  else if (p < 0.62) type = "hole";
 
   const lane = (Math.random() - 0.5) * 1.8;
 
@@ -177,6 +179,22 @@ function endGame() {
   ui.settingsButton.classList.remove("visible");
   ui.touchControls.classList.remove("visible");
   setTimeout(() => ui.gameOverScreen.classList.remove("hidden"), 450);
+}
+
+function goHome() {
+  state = "menu";
+  ui.gameOverScreen.classList.add("hidden");
+  ui.pauseScreen.classList.add("hidden");
+  ui.shopScreen.classList.add("hidden");
+  ui.settingsScreen.classList.add("hidden");
+  ui.startScreen.classList.remove("hidden");
+  ui.hud.classList.remove("visible");
+  document.getElementById("pauseButton").classList.remove("visible");
+  ui.settingsButton.classList.remove("visible");
+  setTouchControlsVisible(false);
+  keys.left = false;
+  keys.right = false;
+  lastTime = performance.now();
 }
 
 function takeHit() {
@@ -436,7 +454,7 @@ function update(dt) {
           saveShop();
           beep(740, 0.12, 0.035);
           objects.splice(i, 1);
-        } else if (o.type === "gate") {
+        } else if (o.type === "gate" || o.type === "hole") {
           if (player.jump < 72) {
             takeHit();
             objects.splice(i, 1);
@@ -455,9 +473,10 @@ function update(dt) {
 
 function drawSky() {
   const gradient = ctx.createLinearGradient(0, 0, 0, height);
-  gradient.addColorStop(0, "#70bfe4");
-  gradient.addColorStop(0.44, "#d9f4fb");
-  gradient.addColorStop(1, "#eef9fc");
+  gradient.addColorStop(0, "#42c5ed");
+  gradient.addColorStop(0.4, "#f5b5d8");
+  gradient.addColorStop(0.68, "#ffe4a8");
+  gradient.addColorStop(1, "#eefbff");
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, width, height);
 
@@ -466,8 +485,12 @@ function drawSky() {
   ctx.arc(width * 0.78, height * 0.12, Math.max(30, width * 0.045), 0, Math.PI * 2);
   ctx.fill();
 
-  drawMountain(width * 0.08, height * 0.31, width * 0.38, 0.75);
-  drawMountain(width * 0.62, height * 0.34, width * 0.48, 0.62);
+  drawMountain(width * 0.02, height * 0.34, width * 0.42, 0.82, "#6886dd");
+  drawMountain(width * 0.35, height * 0.32, width * 0.48, 0.86, "#e67cac");
+  drawMountain(width * 0.68, height * 0.35, width * 0.5, 0.8, "#f3a84f");
+  drawMountain(width * 1.02, height * 0.33, width * 0.44, 0.84, "#43bda9");
+  drawMountain(width * 0.04, height * 0.48, width * 0.34, 0.94, "#7656d5");
+  drawMountain(width * 0.96, height * 0.48, width * 0.34, 0.94, "#f06e9e");
 
   ctx.fillStyle = "rgba(255,255,255,.75)";
   for (let i = 0; i < 12; i++) {
@@ -479,10 +502,10 @@ function drawSky() {
   }
 }
 
-function drawMountain(x, baseY, mountainWidth, alpha) {
+function drawMountain(x, baseY, mountainWidth, alpha, color) {
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.fillStyle = "#90c3d7";
+  ctx.fillStyle = color;
   ctx.beginPath();
   ctx.moveTo(x - mountainWidth * 0.5, baseY);
   ctx.lineTo(x, baseY - mountainWidth * 0.58);
@@ -501,6 +524,42 @@ function drawMountain(x, baseY, mountainWidth, alpha) {
   ctx.restore();
 }
 
+function drawHole(o) {
+  const { y, p } = project(o.z);
+  const scale = 0.12 + p * 0.9;
+  ctx.save();
+  ctx.translate(o.x, y + 2 * scale);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = "rgba(36, 82, 110, .25)";
+  ctx.beginPath();
+  ctx.ellipse(0, 3, 48, 23, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#173553";
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 44, 20, -0.06, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#b5efff";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.ellipse(0, -2, 48, 23, -0.06, Math.PI * 1.05, Math.PI * 1.95);
+  ctx.stroke();
+  ctx.strokeStyle = "#76bad5";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-30, -10);
+  ctx.lineTo(-42, -20);
+  ctx.moveTo(29, -11);
+  ctx.lineTo(42, -21);
+  ctx.moveTo(0, -18);
+  ctx.lineTo(3, -28);
+  ctx.stroke();
+  ctx.fillStyle = "#ffda73";
+  ctx.font = "900 13px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("JUMP!", 0, -34);
+  ctx.restore();
+}
+
 function project(z) {
   const horizon = height * 0.19;
   const p = z * z;
@@ -514,7 +573,6 @@ function objectX(o) {
 }
 
 function drawRoad() {
-  const horizon = height * 0.19;
   ctx.beginPath();
   for (let i = 0; i <= 32; i++) {
     const z = i / 32;
@@ -544,6 +602,19 @@ function drawRoad() {
     ctx.strokeStyle = side < 0 ? "rgba(111,184,207,.7)" : "rgba(255,255,255,.9)";
     ctx.lineWidth = 2;
     ctx.stroke();
+  }
+
+  const markerColors = ["#ff6485", "#ffcb45", "#38c9ad", "#8174ed"];
+  for (let i = 0; i < 17; i++) {
+    const z = ((i / 17 + roadScroll * 0.00016) % 1);
+    const y = project(z).y;
+    const radius = 1.5 + z * 5;
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = markerColors[(i + (side > 0 ? 2 : 0)) % markerColors.length];
+      ctx.beginPath();
+      ctx.arc(roadCenterAt(z) + side * (trackWidthAt(y) / 2 - radius), y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   for (const laneOffset of [-0.22, 0.22]) {
@@ -726,6 +797,7 @@ function drawObjects() {
     if (o.type === "tree") drawTree(o);
     else if (o.type === "rock") drawRock(o);
     else if (o.type === "gate") drawGate(o);
+    else if (o.type === "hole") drawHole(o);
     else if (o.type === "boost") drawBoost(o);
     else if (o.type === "gift") drawGift(o);
     else drawCoin(o);
@@ -851,6 +923,7 @@ document.getElementById("jumpButton").addEventListener("pointerdown", (event) =>
 
 document.getElementById("startButton").addEventListener("click", resetGame);
 document.getElementById("restartButton").addEventListener("click", resetGame);
+ui.homeButton.addEventListener("click", goHome);
 document.getElementById("pauseButton").addEventListener("click", togglePause);
 document.getElementById("resumeButton").addEventListener("click", togglePause);
 document.getElementById("openShopButton").addEventListener("click", openShop);

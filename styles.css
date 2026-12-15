@@ -47,6 +47,7 @@ body {
 }
 
 .hud.visible { opacity: 1; }
+.hud-card:not(.presents-card) { display: none; }
 
 .hud-card {
   min-width: 128px;
@@ -170,6 +171,22 @@ body {
   text-shadow: 0 1px 5px rgba(0,0,0,.2);
 }
 .shop-link:hover { background: rgba(15,57,84,.7); }
+
+.home-button {
+  display: block;
+  min-width: 150px;
+  margin: 20px auto 0;
+  padding: 11px 18px;
+  border: 1px solid rgba(255,255,255,.55);
+  border-radius: 999px;
+  background: rgba(15,57,84,.42);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: .1em;
+  cursor: pointer;
+}
+.home-button:hover { background: rgba(15,57,84,.7); }
 
 .panel p {
   margin: 18px 0 24px;
