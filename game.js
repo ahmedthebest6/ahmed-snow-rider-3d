@@ -773,19 +773,71 @@ function drawGift(o) {
   const { y, p } = project(o.z);
   const scale = 0.12 + p * 0.86;
   ctx.save();
-  ctx.translate(o.x, y - 28 * scale);
-  ctx.rotate(Math.sin(o.spin) * 0.08);
+  const bob = Math.sin(o.spin * 1.7) * 3;
+  ctx.translate(o.x, y - 28 * scale + bob);
+  ctx.rotate(Math.sin(o.spin) * 0.06);
   ctx.scale(scale, scale);
-  ctx.shadowColor = "rgba(36, 76, 100, .25)";
-  ctx.shadowBlur = 10;
-  ctx.fillStyle = "#ef6470";
-  ctx.fillRect(-20, -17, 40, 34);
-  ctx.fillStyle = "#ffda73";
-  ctx.fillRect(-4, -17, 8, 34);
-  ctx.fillRect(-20, -5, 40, 8);
+
+  ctx.fillStyle = "rgba(25, 65, 94, .22)";
   ctx.beginPath();
-  ctx.ellipse(-6, -20, 7, 4, -.5, 0, Math.PI * 2);
-  ctx.ellipse(6, -20, 7, 4, .5, 0, Math.PI * 2);
+  ctx.ellipse(0, 23, 24, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const boxGradient = ctx.createLinearGradient(-18, -12, 20, 19);
+  boxGradient.addColorStop(0, "#ff6d8b");
+  boxGradient.addColorStop(0.55, "#f33e75");
+  boxGradient.addColorStop(1, "#c72770");
+  ctx.shadowColor = "rgba(36, 76, 100, .3)";
+  ctx.shadowBlur = 11;
+  ctx.fillStyle = boxGradient;
+  ctx.beginPath();
+  ctx.moveTo(-20, -12);
+  ctx.lineTo(20, -12);
+  ctx.lineTo(18, 19);
+  ctx.quadraticCurveTo(0, 24, -18, 19);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.shadowBlur = 0;
+  const ribbonGradient = ctx.createLinearGradient(-5, 0, 5, 0);
+  ribbonGradient.addColorStop(0, "#ffe17b");
+  ribbonGradient.addColorStop(0.5, "#fff5b4");
+  ribbonGradient.addColorStop(1, "#ffbf3e");
+  ctx.fillStyle = ribbonGradient;
+  ctx.fillRect(-4, -12, 8, 32);
+  ctx.fillRect(-20, -1, 40, 7);
+
+  const lidGradient = ctx.createLinearGradient(0, -22, 0, -10);
+  lidGradient.addColorStop(0, "#ffd75f");
+  lidGradient.addColorStop(1, "#ff9f45");
+  ctx.fillStyle = lidGradient;
+  ctx.beginPath();
+  ctx.roundRect(-24, -20, 48, 10, 4);
+  ctx.fill();
+  ctx.fillStyle = "#fff0a0";
+  ctx.fillRect(-4, -20, 8, 10);
+
+  ctx.fillStyle = "#ffca54";
+  ctx.strokeStyle = "#fff0a0";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(-3, -20);
+  ctx.bezierCurveTo(-22, -36, -22, -18, -5, -16);
+  ctx.bezierCurveTo(-2, -16, -2, -19, -3, -20);
+  ctx.moveTo(3, -20);
+  ctx.bezierCurveTo(22, -36, 22, -18, 5, -16);
+  ctx.bezierCurveTo(2, -16, 2, -19, 3, -20);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, -19, 4, 0, Math.PI * 2);
+  ctx.fillStyle = "#ffeb91";
+  ctx.fill();
+
+  ctx.fillStyle = "rgba(255,255,255,.72)";
+  ctx.beginPath();
+  ctx.arc(-12, -6, 2, 0, Math.PI * 2);
+  ctx.arc(13, 12, 1.5, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
