@@ -95,10 +95,7 @@ function resize() {
 }
 
 function roadCenterAt(z) {
-  const progress = roadScroll * 0.0012;
-  return width / 2
-    + Math.sin(progress + z * 2.7) * width * 0.085
-    + Math.sin(progress * 0.53 + z * 5.2) * width * 0.024;
+  return width / 2;
 }
 
 function trackWidthAt(y) {
