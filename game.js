@@ -654,7 +654,7 @@ function drawScenery() {
 
 function drawTree(o) {
   const { y, p } = project(o.z);
-  const scale = 0.1 + p * 1.15;
+  const scale = 0.16 + p * 1.9;
   const x = o.x;
   ctx.save();
   ctx.translate(x, y);
@@ -680,7 +680,7 @@ function drawTree(o) {
 
 function drawRock(o) {
   const { y, p } = project(o.z);
-  const scale = 0.12 + p * 0.9;
+  const scale = 0.2 + p * 1.55;
   ctx.save();
   ctx.translate(o.x, y);
   ctx.scale(scale, scale);
