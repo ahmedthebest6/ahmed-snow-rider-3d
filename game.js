@@ -482,20 +482,29 @@ function drawSky() {
   ctx.arc(width * 0.78, height * 0.12, Math.max(30, width * 0.045), 0, Math.PI * 2);
   ctx.fill();
 
-  drawMountain(width * 0.02, height * 0.34, width * 0.42, 0.82, "#6886dd");
-  drawMountain(width * 0.35, height * 0.32, width * 0.48, 0.86, "#e67cac");
-  drawMountain(width * 0.68, height * 0.35, width * 0.5, 0.8, "#f3a84f");
-  drawMountain(width * 1.02, height * 0.33, width * 0.44, 0.84, "#43bda9");
-  drawMountain(width * 0.04, height * 0.48, width * 0.34, 0.94, "#7656d5");
-  drawMountain(width * 0.96, height * 0.48, width * 0.34, 0.94, "#f06e9e");
+  drawMountainLayer(height * 0.35, 0.4, 0.025, 0.78, ["#6886dd", "#e67cac", "#f3a84f", "#43bda9"]);
+  drawMountainLayer(height * 0.48, 0.29, 0.055, 0.94, ["#7656d5", "#f06e9e", "#36adbd", "#e7814e"]);
 
   ctx.fillStyle = "rgba(255,255,255,.75)";
   for (let i = 0; i < 12; i++) {
-    const x = ((i * 137 + 40) % (width + 100)) - 50;
-    const y = 20 + (i * 53) % Math.max(100, height * 0.28);
+    const x = ((i * 137 + 40 - roadScroll * 0.08) % (width + 100) + width + 100) % (width + 100) - 50;
+    const y = 20 + (i * 53 + roadScroll * 0.025) % Math.max(100, height * 0.28);
     ctx.beginPath();
     ctx.arc(x, y, 2 + (i % 3), 0, Math.PI * 2);
     ctx.fill();
+  }
+}
+
+function drawMountainLayer(baseY, size, scrollRate, alpha, colors) {
+  const spacing = width * 0.34;
+  const offset = (roadScroll * scrollRate) % spacing;
+  const count = Math.ceil(width / spacing) + 2;
+  for (let i = -1; i < count; i++) {
+    const index = ((i % colors.length) + colors.length) % colors.length;
+    const x = i * spacing - offset;
+    const mountainWidth = width * size * (0.82 + (index % 3) * 0.13);
+    const heightOffset = (index % 2) * height * 0.025;
+    drawMountain(x, baseY - heightOffset, mountainWidth, alpha, colors[index]);
   }
 }
 
