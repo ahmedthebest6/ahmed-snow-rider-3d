@@ -11,29 +11,18 @@
       <canvas id="game" aria-label="Snow Rider game"></canvas>
 
       <section id="hud" class="hud" aria-live="polite">
-        <div class="hud-card">
-          <span class="hud-label">DISTANCE</span>
-          <strong><span id="distance">0</span> m</strong>
-        </div>
-        <div class="hud-card">
-          <span class="hud-label">SCORE</span>
-          <strong id="score">0</strong>
-        </div>
-        <div class="hud-card best-card">
-          <span class="hud-label">BEST</span>
-          <strong id="bestScore">0</strong>
-        </div>
-        <div class="hud-card lives-card">
-          <span class="hud-label">LIVES</span>
-          <strong id="lives">♥ ♥ ♥</strong>
-        </div>
-        <div class="hud-card presents-card">
-          <span class="hud-label">PRESENTS</span>
-          <strong id="giftCount">0</strong>
-        </div>
-        <div id="streakCard" class="hud-card streak-card">
-          <span class="hud-label">COIN STREAK</span>
-          <strong id="streak">x1</strong>
+        <div class="scoreboard">
+          <div class="scoreboard-item">
+            <span class="scoreboard-icon">🎁</span>
+            <strong id="giftCount">0</strong>
+            <span>PRESENTS</span>
+          </div>
+          <div class="scoreboard-divider"></div>
+          <div class="scoreboard-item">
+            <span class="scoreboard-icon">🏁</span>
+            <strong><span id="distance">0</span> m</strong>
+            <span>DISTANCE</span>
+          </div>
         </div>
       </section>
 
