@@ -98,6 +98,27 @@ body {
   background: rgba(255,255,255,.24);
 }
 
+.rider-badge {
+  max-width: 180px;
+  min-height: 34px;
+  align-content: center;
+  overflow: hidden;
+  padding: 7px 12px;
+  border: 2px solid rgba(255,255,255,.75);
+  border-radius: 10px;
+  background: rgba(20,84,117,.82);
+  box-shadow: 0 6px 18px rgba(20,69,96,.18);
+  color: #fff8cb;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: .08em;
+  text-align: center;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+}
+
 .hud-card {
   min-width: 128px;
   padding: 10px 16px;
@@ -220,6 +241,47 @@ body {
   text-shadow: 0 1px 5px rgba(0,0,0,.2);
 }
 .shop-link:hover { background: rgba(15,57,84,.7); }
+
+.rider-name-label {
+  display: flex;
+  width: min(310px, 78vw);
+  height: 54px;
+  align-items: center;
+  gap: 10px;
+  margin: 0 auto 14px;
+  padding: 7px 10px 7px 14px;
+  border: 1px solid rgba(255,255,255,.55);
+  border-radius: 10px;
+  background: rgba(10,37,68,.58);
+  box-shadow: 0 8px 20px rgba(28,79,110,.18);
+  backdrop-filter: blur(8px);
+}
+
+.rider-name-label span {
+  flex: 0 0 auto;
+  color: #bfe7f5;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .12em;
+}
+
+.rider-name-label input {
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 850;
+  text-align: right;
+  text-transform: uppercase;
+}
+
+.rider-name-label input::placeholder {
+  color: rgba(255,255,255,.5);
+  text-transform: none;
+}
 
 .home-button {
   display: block;
