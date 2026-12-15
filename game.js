@@ -111,14 +111,16 @@ function spawnObject() {
   const y = height * 0.24;
   const p = Math.random();
   let type = "tree";
-  if (p < 0.16) type = "coin";
-  else if (p < 0.28) type = "gift";
-  else if (p < 0.34) type = "boost";
-  else if (p < 0.46) type = "rock";
-  else if (p < 0.52) type = "gate";
-  else if (p < 0.62) type = "hole";
+  if (p < 0.15) type = "coin";
+  else if (p < 0.27) type = "gift";
+  else if (p < 0.32) type = "boost";
+  else if (p < 0.43) type = "rock";
+  else if (p < 0.49) type = "snowman";
+  else if (p < 0.55) type = "gate";
+  else if (p < 0.63) type = "hole";
 
-  const lane = (Math.random() - 0.5) * 1.8;
+  const lanes = [-0.78, 0, 0.78];
+  const lane = lanes[Math.floor(Math.random() * lanes.length)];
 
   objects.push({
     type,
@@ -198,13 +200,11 @@ function goHome() {
 }
 
 function takeHit() {
-  if (hitGrace > 0 || state !== "playing") return;
-  lives -= 1;
-  hitGrace = 1.15;
-  shake = 12;
+  if (state !== "playing") return;
+  lives = 0;
+  shake = 16;
   beep(150, 0.22, 0.05);
-  ui.lives.textContent = `${"♥ ".repeat(lives)}${"♡ ".repeat(3 - lives)}`.trim();
-  if (lives <= 0) endGame();
+  endGame();
 }
 
 function syncGiftBalance() {
@@ -704,6 +704,58 @@ function drawRock(o) {
   ctx.restore();
 }
 
+function drawSnowman(o) {
+  const { y, p } = project(o.z);
+  const scale = 0.12 + p * 0.9;
+  ctx.save();
+  ctx.translate(o.x, y);
+  ctx.scale(scale, scale);
+
+  ctx.fillStyle = "rgba(45, 80, 110, .2)";
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 27, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#fffdf3";
+  ctx.beginPath();
+  ctx.arc(0, -16, 20, 0, Math.PI * 2);
+  ctx.arc(0, -47, 14, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#ffb648";
+  ctx.beginPath();
+  ctx.moveTo(0, -46);
+  ctx.lineTo(17, -42);
+  ctx.lineTo(0, -39);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#334c71";
+  ctx.beginPath();
+  ctx.arc(-5, -51, 2, 0, Math.PI * 2);
+  ctx.arc(5, -51, 2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#ed6683";
+  ctx.fillRect(-15, -33, 30, 7);
+  ctx.fillStyle = "#47c6ba";
+  ctx.fillRect(-5, -33, 8, 19);
+  ctx.fillStyle = "#ed6683";
+  ctx.beginPath();
+  ctx.arc(0, -25, 2, 0, Math.PI * 2);
+  ctx.arc(0, -15, 2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = "#9d704c";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-14, -25);
+  ctx.lineTo(-29, -33);
+  ctx.moveTo(14, -25);
+  ctx.lineTo(29, -33);
+  ctx.stroke();
+  ctx.restore();
+}
+
 function drawGate(o) {
   const { y, p } = project(o.z);
   const scale = 0.12 + p * 0.85;
@@ -848,6 +900,7 @@ function drawObjects() {
     o.x = objectX(o);
     if (o.type === "tree") drawTree(o);
     else if (o.type === "rock") drawRock(o);
+    else if (o.type === "snowman") drawSnowman(o);
     else if (o.type === "gate") drawGate(o);
     else if (o.type === "hole") drawHole(o);
     else if (o.type === "boost") drawBoost(o);
